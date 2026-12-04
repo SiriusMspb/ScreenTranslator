@@ -37,6 +37,7 @@ jobs:
     env:
       OS: ${{ matrix.config.name }}
       MSVC_VERSION: C:/Program Files/Microsoft Visual Studio/2022/Enterprise
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
     strategy:
       matrix:
         config:
