@@ -65,6 +65,15 @@ jobs:
           path: deps
           key: ${{ env.OS }}-${{ hashFiles('./share/ci/*.py') }}
 
+      - name: Find Visual Studio
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $vsPath = $vsPath -replace '\\', '/'
+          echo "MSVC_VERSION=$vsPath" >> $env:GITHUB_ENV
+          echo "Found Visual Studio at: $vsPath"
+
       - name: Make a release
         shell: bash
         run: |
