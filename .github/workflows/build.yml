@@ -1,6 +1,7 @@
 name: App build
 
 on:
+  workflow_dispatch:
   push:
     branches: [ master, main ]
     tags: [ '*' ]
