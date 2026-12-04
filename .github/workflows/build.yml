@@ -1,28 +1,49 @@
 name: App build
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ master, main ]
-    tags: [ '*' ]
+on: [push]
 
 permissions:
   contents: write
 
 jobs:
+  release:
+    name: Create release
+    if: contains(github.ref, '/tags/')
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Create release
+        id: create_release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          name: ${{ github.ref }}
+          draft: false
+          prerelease: false
+
+      - name: Store release url
+        run: echo "${{ steps.create_release.outputs.upload_url }}" > ./release_upload_url
+
+      - name: Upload release url
+        uses: actions/upload-artifact@v4
+        with:
+          path: ./release_upload_url
+          name: release_upload_url
+
   build:
-    name: Build ${{ matrix.config.name }}
+    name: Build ${{ matrix.config.name }}${{ matrix.config.tag }}
     runs-on: ${{ matrix.config.os }}
     env:
       OS: ${{ matrix.config.name }}
       MSVC_VERSION: C:/Program Files/Microsoft Visual Studio/2022/Enterprise
     strategy:
-      fail-fast: false
       matrix:
         config:
-          - { name: "win64", os: windows-2022 }
-          - { name: "win32", os: windows-2022 }
+          - { name: "win64", os: windows-latest }
+          - { name: "win32", os: windows-latest }
           - { name: "linux", os: ubuntu-22.04 }
+          # - { name: "macos", os: macos-latest }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,7 +71,7 @@ jobs:
         shell: bash
         run: |
           python ./share/ci/release.py
-          echo "artifact=$(python ./share/ci/release.py artifact_name)" >> $GITHUB_ENV
+          echo "artifact=`python ./share/ci/release.py artifact_name`" >> $GITHUB_ENV
 
       - name: Upload build artifact
         if: env.artifact != ''
@@ -59,8 +80,25 @@ jobs:
           name: ${{ env.artifact }}
           path: ./${{ env.artifact }}
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') && env.artifact != ''
-        uses: softprops/action-gh-release@v2
+      - name: Download release url
+        if: contains(github.ref, '/tags/')
+        uses: actions/download-artifact@v4
         with:
-          files: ./${{ env.artifact }}
+          name: release_upload_url
+          path: ./
+
+      - name: Set release env
+        if: contains(github.ref, '/tags/')
+        shell: bash
+        run: echo "upload_url=`cat ./release_upload_url`" >> $GITHUB_ENV
+
+      - name: Upload release artifacts
+        if: contains(github.ref, '/tags/')
+        uses: actions/upload-release-asset@v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ env.upload_url }}
+          asset_path: ./${{ env.artifact }}
+          asset_name: ${{ env.artifact }}
+          asset_content_type: application/zip
