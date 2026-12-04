@@ -7,7 +7,7 @@ c.print('>> Downloading ssl for Qt for {}'.format(os_name))
 
 if os_name == 'win64':
     # Скачиваем готовый OpenSSL 1.1.1w x64 (совместимый с Qt 5)
-    url = 'https://github.com'
+    url = 'https://github.com' + 'CristiFati/' + 'Prebuilt-Binaries/' + 'raw/master/OpenSSL/v1.1.1/OpenSSL-1.1.1w-Win-pc064.zip'
     file_name = 'openssl_win64.zip'
     c.download(url, file_name)
     c.extract(file_name, 'openssl_temp')
